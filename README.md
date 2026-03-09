@@ -10,69 +10,7 @@ It relies on a fully serverless stack (Lambda, API Gateway, Aurora Serverless v2
 
 ### Architecture diagram
 
-```mermaid
-flowchart LR
-    subgraph Client [Client]
-        UI@{ icon: "logos:react", form: "circle", label: "React Frontend" }
-    end
-
-    subgraph External_Systems [External Systems]
-        Provider@{ icon: "fa:credit-card", form: "rounded", label: "Payment Provider (Adyen / Mollie)" }
-        Admin@{ icon: "fa:user", form: "rounded", label: "DevOps Team" }
-    end
-
-    subgraph AWS_Cloud [AWS Cloud]
-        Cognito@{ icon: "aws:arch-amazon-cognito", form: "rounded", label: "Amazon Cognito\nAuth & JWTs" }
-        CloudWatch@{ icon: "aws:arch-amazon-cloudwatch", form: "rounded", label: "Amazon CloudWatch\nAlarms & Logs" }
-
-        subgraph API_Layer [API Layer]
-            HttpAPI@{ icon: "aws:arch-amazon-api-gateway", form: "rounded", label: "API Gateway\nHTTP API" }
-            WebhookAPI@{ icon: "aws:arch-amazon-api-gateway", form: "rounded", label: "API Gateway\nWebhook Endpoint" }
-        end
-
-        subgraph Compute_Messaging [Compute & Messaging]
-            CrudLambda@{ icon: "aws:arch-aws-lambda", form: "rounded", label: "Lambda\nPayment Request Logic" }
-            SQS@{ icon: "aws:arch-amazon-simple-queue-service", form: "rounded", label: "Amazon SQS\nWebhook Queue" }
-            DLQ@{ icon: "aws:arch-amazon-simple-queue-service", form: "rounded", label: "Amazon SQS\nDead Letter Queue" }
-            WorkerLambda@{ icon: "aws:arch-aws-lambda", form: "rounded", label: "Lambda\nWebhook Worker" }
-        end
-
-        subgraph Data_Layer [Data Layer]
-            RDSProxy@{ icon: "aws:res-amazon-rds-proxy-instance", form: "rounded", label: "Amazon RDS Proxy\nConnection Pool" }
-            Aurora@{ icon: "aws:arch-amazon-aurora", form: "rounded", label: "Aurora Serverless v2\nPostgreSQL" }
-            Redis@{ icon: "aws:arch-amazon-elasticache", form: "rounded", label: "Amazon ElastiCache\nRedis (TTL 24h)" }
-        end
-    end
-
-    %% Client / Auth Flow
-    UI -->|"Login / Get Token"| Cognito
-
-    %% Synchronous REST Flow
-    UI -->|"Create / Fetch / Delete"| HttpAPI
-    HttpAPI -. "Validates JWT" .-> Cognito
-    HttpAPI -->|"Invokes"| CrudLambda
-
-    %% Cache Logic Crud
-    CrudLambda -->|"Read/Write"| Redis
-    CrudLambda --"Invalidate on Delete"--> Redis
-    CrudLambda -->|"Queries via Pool"| RDSProxy
-
-    %% Asynchronous Webhook Flow
-    Provider -->|"Payment Success Webhook"| WebhookAPI
-    WebhookAPI -->|"Service Proxy"| SQS
-    SQS -->|"Triggers & Batches"| WorkerLambda
-    SQS -->|"On Failure"| DLQ
-    DLQ -. "Triggers Alarm" .-> CloudWatch
-    CloudWatch -. "Alerts" .-> Admin
-    Admin -. "Manual Redrive" .-> DLQ
-
-    %% Cache Logic Worker
-    WorkerLambda -->|"Updates Payment Status"| RDSProxy
-    WorkerLambda --"Refresh TTL (1 Day)"--> Redis
-
-    %% Database connections
-    RDSProxy == "Multiplexes Connections" ==> Aurora
-```
+![diagram](./architecture/architecture.svg)
 
 ### Architectural choices
 
