@@ -1,0 +1,26 @@
+{
+  "name": "tikkie-clone",
+  "version": "1.0.0",
+  "description": "",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CasHil/Tikkie-clone.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/CasHil/Tikkie-clone/issues"
+  },
+  "homepage": "https://github.com/CasHil/Tikkie-clone#readme"
+}
